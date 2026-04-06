@@ -4749,6 +4749,39 @@ async fn steer_input_returns_active_turn_id() {
 }
 
 #[tokio::test]
+async fn steer_input_queues_model_visible_marker_before_user_message() {
+    let (sess, tc, _rx) = make_session_and_context_with_rx().await;
+    sess.spawn_task(
+        Arc::clone(&tc),
+        vec![UserInput::Text {
+            text: "hello".to_string(),
+            text_elements: Vec::new(),
+        }],
+        NeverEndingTask {
+            kind: TaskKind::Regular,
+            listen_to_cancellation_token: false,
+        },
+    )
+    .await;
+
+    let steered_input = vec![UserInput::Text {
+        text: "focus on the failing tests".to_string(),
+        text_elements: Vec::new(),
+    }];
+    sess.steer_input(steered_input.clone(), Some(&tc.sub_id))
+        .await
+        .expect("steering with matching expected turn id should succeed");
+
+    assert_eq!(
+        sess.get_pending_input().await,
+        vec![
+            crate::contextual_user_message::steer_message_history_marker(),
+            ResponseInputItem::from(steered_input),
+        ],
+    );
+}
+
+#[tokio::test]
 async fn prepend_pending_input_keeps_older_tail_ahead_of_newer_input() {
     let (sess, tc, _rx) = make_session_and_context_with_rx().await;
     let input = vec![UserInput::Text {
@@ -4934,6 +4967,7 @@ async fn steered_input_reopens_mailbox_delivery_for_current_turn() {
     assert_eq!(
         sess.get_pending_input().await,
         vec![
+            crate::contextual_user_message::steer_message_history_marker(),
             ResponseInputItem::from(vec![UserInput::Text {
                 text: "follow up".to_string(),
                 text_elements: Vec::new(),
@@ -4980,6 +5014,7 @@ async fn stale_defer_mailbox_delivery_does_not_override_steered_input() {
     assert_eq!(
         sess.get_pending_input().await,
         vec![
+            crate::contextual_user_message::steer_message_history_marker(),
             ResponseInputItem::from(vec![UserInput::Text {
                 text: "follow up".to_string(),
                 text_elements: Vec::new(),

@@ -27,6 +27,13 @@ fn detects_subagent_notification_fragment_case_insensitively() {
 }
 
 #[test]
+fn detects_steer_fragment() {
+    assert!(is_contextual_user_fragment(&ContentItem::InputText {
+        text: STEER_NEXT_USER_MESSAGE_MARKER.to_string(),
+    }));
+}
+
+#[test]
 fn ignores_regular_user_text() {
     assert!(!is_contextual_user_fragment(&ContentItem::InputText {
         text: "hello".to_string(),
@@ -52,6 +59,7 @@ fn classifies_memory_excluded_fragments() {
             "<subagent_notification>{\"agent_id\":\"a\",\"status\":\"completed\"}</subagent_notification>",
             false,
         ),
+        (STEER_NEXT_USER_MESSAGE_MARKER, true),
     ];
 
     for (text, expected) in cases {
