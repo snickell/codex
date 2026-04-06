@@ -23,6 +23,7 @@ use crate::compact::should_use_remote_compact_task;
 use crate::compact_remote::run_inline_remote_auto_compact_task;
 use crate::config::ManagedFeatures;
 use crate::connectors;
+use crate::contextual_user_message::steer_message_history_marker;
 use crate::exec_policy::ExecPolicyManager;
 use crate::parse_turn_item;
 use crate::path_utils::normalize_for_native_workdir;
@@ -4074,6 +4075,7 @@ impl Session {
         }
 
         let mut turn_state = active_turn.turn_state.lock().await;
+        turn_state.push_pending_input(steer_message_history_marker());
         turn_state.push_pending_input(input.into());
         turn_state.accept_mailbox_delivery_for_current_turn();
         Ok(active_turn_id.clone())

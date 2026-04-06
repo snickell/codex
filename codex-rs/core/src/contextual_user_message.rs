@@ -4,15 +4,19 @@ use codex_instructions::SKILL_FRAGMENT;
 use codex_protocol::items::HookPromptItem;
 use codex_protocol::items::parse_hook_prompt_fragment;
 use codex_protocol::models::ContentItem;
+use codex_protocol::models::ResponseInputItem;
 use codex_protocol::protocol::ENVIRONMENT_CONTEXT_CLOSE_TAG;
 use codex_protocol::protocol::ENVIRONMENT_CONTEXT_OPEN_TAG;
 
 pub(crate) const USER_SHELL_COMMAND_OPEN_TAG: &str = "<user_shell_command>";
 pub(crate) const USER_SHELL_COMMAND_CLOSE_TAG: &str = "</user_shell_command>";
+pub(crate) const STEER_OPEN_TAG: &str = "<steer>";
+pub(crate) const STEER_CLOSE_TAG: &str = "</steer>";
 pub(crate) const TURN_ABORTED_OPEN_TAG: &str = "<turn_aborted>";
 pub(crate) const TURN_ABORTED_CLOSE_TAG: &str = "</turn_aborted>";
 pub(crate) const SUBAGENT_NOTIFICATION_OPEN_TAG: &str = "<subagent_notification>";
 pub(crate) const SUBAGENT_NOTIFICATION_CLOSE_TAG: &str = "</subagent_notification>";
+const STEER_MARKER: &str = "<steer></steer>";
 
 pub(crate) const ENVIRONMENT_CONTEXT_FRAGMENT: ContextualUserFragmentDefinition =
     ContextualUserFragmentDefinition::new(
@@ -24,6 +28,8 @@ pub(crate) const USER_SHELL_COMMAND_FRAGMENT: ContextualUserFragmentDefinition =
         USER_SHELL_COMMAND_OPEN_TAG,
         USER_SHELL_COMMAND_CLOSE_TAG,
     );
+pub(crate) const STEER_FRAGMENT: ContextualUserFragmentDefinition =
+    ContextualUserFragmentDefinition::new(STEER_OPEN_TAG, STEER_CLOSE_TAG);
 pub(crate) const TURN_ABORTED_FRAGMENT: ContextualUserFragmentDefinition =
     ContextualUserFragmentDefinition::new(TURN_ABORTED_OPEN_TAG, TURN_ABORTED_CLOSE_TAG);
 pub(crate) const SUBAGENT_NOTIFICATION_FRAGMENT: ContextualUserFragmentDefinition =
@@ -37,6 +43,7 @@ const CONTEXTUAL_USER_FRAGMENTS: &[ContextualUserFragmentDefinition] = &[
     ENVIRONMENT_CONTEXT_FRAGMENT,
     SKILL_FRAGMENT,
     USER_SHELL_COMMAND_FRAGMENT,
+    STEER_FRAGMENT,
     TURN_ABORTED_FRAGMENT,
     SUBAGENT_NOTIFICATION_FRAGMENT,
 ];
@@ -52,14 +59,18 @@ fn is_standard_contextual_user_text(text: &str) -> bool {
 ///
 /// We exclude injected `AGENTS.md` instructions and skill payloads because
 /// they are prompt scaffolding rather than conversation content, so they do
-/// not improve the resulting memory. We keep environment context and
-/// subagent notifications because they can carry useful execution context or
-/// subtask outcomes that should remain visible to memory generation.
+/// not improve the resulting memory. We also exclude steer markers because
+/// they only annotate the following user message in the active turn. We keep
+/// environment context and subagent notifications because they can carry useful
+/// execution context or subtask outcomes that should remain visible to memory
+/// generation.
 pub(crate) fn is_memory_excluded_contextual_user_fragment(content_item: &ContentItem) -> bool {
     let ContentItem::InputText { text } = content_item else {
         return false;
     };
-    AGENTS_MD_FRAGMENT.matches_text(text) || SKILL_FRAGMENT.matches_text(text)
+    AGENTS_MD_FRAGMENT.matches_text(text)
+        || SKILL_FRAGMENT.matches_text(text)
+        || STEER_FRAGMENT.matches_text(text)
 }
 
 pub(crate) fn is_contextual_user_fragment(content_item: &ContentItem) -> bool {
@@ -94,6 +105,15 @@ pub(crate) fn parse_visible_hook_prompt_message(
     }
 
     Some(HookPromptItem::from_fragments(id, fragments))
+}
+
+pub(crate) fn steer_message_history_marker() -> ResponseInputItem {
+    ResponseInputItem::Message {
+        role: "user".to_string(),
+        content: vec![ContentItem::InputText {
+            text: STEER_MARKER.to_string(),
+        }],
+    }
 }
 
 #[cfg(test)]
