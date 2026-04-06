@@ -16,8 +16,7 @@ pub(crate) const TURN_ABORTED_OPEN_TAG: &str = "<turn_aborted>";
 pub(crate) const TURN_ABORTED_CLOSE_TAG: &str = "</turn_aborted>";
 pub(crate) const SUBAGENT_NOTIFICATION_OPEN_TAG: &str = "<subagent_notification>";
 pub(crate) const SUBAGENT_NOTIFICATION_CLOSE_TAG: &str = "</subagent_notification>";
-const STEER_NEXT_USER_MESSAGE_MARKER: &str =
-    "<steer>\n  <scope>next_user_message</scope>\n</steer>";
+const STEER_MARKER: &str = "<steer></steer>";
 
 pub(crate) const ENVIRONMENT_CONTEXT_FRAGMENT: ContextualUserFragmentDefinition =
     ContextualUserFragmentDefinition::new(
@@ -112,7 +111,7 @@ pub(crate) fn steer_message_history_marker() -> ResponseInputItem {
     ResponseInputItem::Message {
         role: "user".to_string(),
         content: vec![ContentItem::InputText {
-            text: STEER_NEXT_USER_MESSAGE_MARKER.to_string(),
+            text: STEER_MARKER.to_string(),
         }],
     }
 }
