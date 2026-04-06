@@ -61,9 +61,9 @@ fn is_standard_contextual_user_text(text: &str) -> bool {
 /// they are prompt scaffolding rather than conversation content, so they do
 /// not improve the resulting memory. We also exclude steer markers because
 /// they only annotate the following user message in the active turn. We keep
-/// environment context and subagent notifications because they can carry
-/// useful execution context or subtask outcomes that should remain visible to
-/// memory generation.
+/// environment context and subagent notifications because they can carry useful
+/// execution context or subtask outcomes that should remain visible to memory
+/// generation.
 pub(crate) fn is_memory_excluded_contextual_user_fragment(content_item: &ContentItem) -> bool {
     let ContentItem::InputText { text } = content_item else {
         return false;
